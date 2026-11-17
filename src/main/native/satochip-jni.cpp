@@ -40,6 +40,7 @@ jbyteArray toJ(JNIEnv *env, const Bytes &bytes) {
 }
 
 Bytes fromJ(JNIEnv *env, jbyteArray array) {
+    if (array == nullptr) throw std::runtime_error("Satochip card returned null");
     jsize len = env->GetArrayLength(array);
     Bytes out(len);
     env->GetByteArrayRegion(array, 0, len, (jbyte *) out.data());
@@ -48,6 +49,7 @@ Bytes fromJ(JNIEnv *env, jbyteArray array) {
 }
 
 std::vector<Bytes> fromJ(JNIEnv *env, jobjectArray arrays) {
+    if (arrays == nullptr) throw std::runtime_error("Satochip card returned null");
     std::vector<Bytes> out;
     for (jsize i = 0; i < env->GetArrayLength(arrays); ++i) {
         out.push_back(fromJ(env, (jbyteArray) env->GetObjectArrayElement(arrays, i)));
@@ -139,9 +141,12 @@ SatochipSignPsbtParams signParams(JNIEnv *env, jobject card, jobject listener) {
         throwIfJavaException(env);
         return fromJ(env, (jbyteArray) result);
     };
-    // Signing ignores the progress return value.
-    auto onProgress = progress(env, listener);
-    p.progress = [onProgress](int percent) { onProgress(percent); };
+    // Notification only: a listener error must not abort signing (a MuSig2 nonce may be consumed).
+    p.progress = [=](int percent) {
+        if (listener == nullptr) return;
+        env->CallBooleanMethod(listener, method(env, listener, "onProgress", "(I)Z"), (jint) percent);
+        if (env->ExceptionCheck()) env->ExceptionClear();
+    };
     return p;
 }
 
