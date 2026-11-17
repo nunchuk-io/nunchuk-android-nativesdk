@@ -1402,7 +1402,31 @@ class NunchukNativeSdk {
         card, masterSignerId, walletType.ordinal, addressType.ordinal, index,
         capabilities.supportsTaproot, capabilities.supportsTaprootMultisig,
     )
+    @Throws(NCNativeException::class)
+    fun signSatochipMessage(card: SatochipCard, signer: SingleSigner, message: String): String =
+        nunchukAndroid.signSatochipMessage(card, signer, message)
+
+    @Throws(NCNativeException::class)
+    fun signSatochipTransaction(
+        card: SatochipCard,
+        walletId: String,
+        txId: String,
+        progress: SatochipProgress? = null,
+    ): Transaction = nunchukAndroid.signSatochipTransaction(card, walletId, txId, progress)
+
+    /** For a wallet without local storage, e.g. the sign-in dummy transaction. */
+    @Throws(NCNativeException::class)
+    fun signSatochipPsbt(
+        card: SatochipCard,
+        wallet: Wallet,
+        psbt: String,
+        progress: SatochipProgress? = null,
+    ): String = nunchukAndroid.signSatochipPsbt(card, wallet, psbt, progress)
+
+    @Throws(NCNativeException::class)
+    fun generateHealthCheckMessage(): String = nunchukAndroid.generateHealthCheckMessage()
     // endregion
+
     /**
      * Registers a Satochip master signer by fingerprint without a card session (assisted sync).
      * libnunchuk validates [xfp] (8 hex chars) and stores it lowercased as the master signer id.

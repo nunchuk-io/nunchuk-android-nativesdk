@@ -1139,7 +1139,29 @@ internal class LibNunchukAndroid {
         supportsTaproot: Boolean,
         supportsTaprootMultisig: Boolean,
     ): SingleSigner
+    @Throws(NCNativeException::class)
+    external fun signSatochipMessage(card: SatochipCard, signer: SingleSigner, message: String): String
+
+    @Throws(NCNativeException::class)
+    external fun signSatochipTransaction(
+        card: SatochipCard,
+        walletId: String,
+        txId: String,
+        progress: SatochipProgress?,
+    ): Transaction
+
+    @Throws(NCNativeException::class)
+    external fun signSatochipPsbt(
+        card: SatochipCard,
+        wallet: Wallet,
+        psbt: String,
+        progress: SatochipProgress?,
+    ): String
+
+    @Throws(NCNativeException::class)
+    external fun generateHealthCheckMessage(): String
     // endregion
+
     @Throws(NCNativeException::class)
     external fun addSatochip(xfp: String, name: String)
 

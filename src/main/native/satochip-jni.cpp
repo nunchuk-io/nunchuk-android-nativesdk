@@ -25,6 +25,7 @@ void throwIfJavaException(JNIEnv *env) {
     jclass throwable = env->FindClass("java/lang/Throwable");
     auto msg = (jstring) env->CallObjectMethod(
             ex, env->GetMethodID(throwable, "toString", "()Ljava/lang/String;"));
+    if (env->ExceptionCheck()) { env->ExceptionClear(); msg = nullptr; }
     std::string message = msg ? StringWrapper(env, msg) : StringWrapper("Satochip card error");
     env->DeleteLocalRef(msg);
     env->DeleteLocalRef(throwable);
@@ -59,6 +60,7 @@ jmethodID method(JNIEnv *env, jobject obj, const char *name, const char *sig) {
     jclass clazz = env->GetObjectClass(obj);
     jmethodID id = env->GetMethodID(clazz, name, sig);
     env->DeleteLocalRef(clazz);
+    if (id == nullptr) throwIfJavaException(env);  // NoSuchMethodError -> C++ exception
     return id;
 }
 
@@ -91,6 +93,56 @@ CardBip32ImportSeedFn importSeed(JNIEnv *env, jobject card) {
         env->DeleteLocalRef(jSeed);
         throwIfJavaException(env);
     };
+}
+
+std::function<bool(int)> progress(JNIEnv *env, jobject listener);
+
+SatochipSignPsbtParams signParams(JNIEnv *env, jobject card, jobject listener) {
+    SatochipSignPsbtParams p;
+    p.cardBip32GetExtendedKeyFn = getExtendedKey(env, card);
+    p.cardSignTransactionHashFn = signTransactionHash(env, card);
+    p.cardTaprootTweakPrivateKeyFn = [=](int key, const Bytes &tweak, bool bypass) {
+        jbyteArray jTweak = toJ(env, tweak);
+        auto result = env->CallObjectMethod(
+                card, method(env, card, "taprootTweakPrivateKey", "(I[BZ)[B"), (jint) key, jTweak,
+                (jboolean) bypass);
+        env->DeleteLocalRef(jTweak);
+        throwIfJavaException(env);
+        return fromJ(env, (jbyteArray) result);
+    };
+    p.cardSignSchnorrHashFn = [=](const Bytes &hash) {
+        jbyteArray jHash = toJ(env, hash);
+        auto result = env->CallObjectMethod(card, method(env, card, "signSchnorrHash", "([B)[B"), jHash);
+        env->DeleteLocalRef(jHash);
+        throwIfJavaException(env);
+        return fromJ(env, (jbyteArray) result);
+    };
+    p.cardMusig2GenerateNonceFn = [=](int key, const Bytes &aggpk, const Bytes &msg, const Bytes &extra) {
+        jbyteArray a = toJ(env, aggpk), m = toJ(env, msg), e = toJ(env, extra);
+        auto result = env->CallObjectMethod(
+                card, method(env, card, "musig2GenerateNonce", "(I[B[B[B)[[B"), (jint) key, a, m, e);
+        env->DeleteLocalRef(a);
+        env->DeleteLocalRef(m);
+        env->DeleteLocalRef(e);
+        throwIfJavaException(env);
+        return fromJ(env, (jobjectArray) result);
+    };
+    p.cardMusig2SignFn = [=](int key, const Bytes &secnonce, const Bytes &b, const Bytes &ea,
+                             bool evenY, bool ggacc) {
+        jbyteArray n = toJ(env, secnonce), jb = toJ(env, b), jea = toJ(env, ea);
+        auto result = env->CallObjectMethod(
+                card, method(env, card, "musig2Sign", "(I[B[B[BZZ)[B"), (jint) key, n, jb, jea,
+                (jboolean) evenY, (jboolean) ggacc);
+        env->DeleteLocalRef(n);
+        env->DeleteLocalRef(jb);
+        env->DeleteLocalRef(jea);
+        throwIfJavaException(env);
+        return fromJ(env, (jbyteArray) result);
+    };
+    // Signing ignores the progress return value.
+    auto onProgress = progress(env, listener);
+    p.progress = [onProgress](int percent) { onProgress(percent); };
+    return p;
 }
 
 std::function<bool(int)> progress(JNIEnv *env, jobject listener) {
@@ -201,5 +253,50 @@ Java_com_nunchuk_android_nativelib_LibNunchukAndroid_getSignerFromSatochipMaster
                 Serializer::convert2CAddressType(address_type), index, supports_taproot,
                 supports_taproot_multisig);
         return Deserializer::convert2JSigner(env, signer);
+    });
+}
+
+extern "C"
+JNIEXPORT jstring JNICALL
+Java_com_nunchuk_android_nativelib_LibNunchukAndroid_signSatochipMessage(
+        JNIEnv *env, jobject thiz, jobject card, jobject signer, jstring message) {
+    return run(env, (jstring) nullptr, [&] {
+        auto signature = NunchukProvider::get()->nu->SignSatochipMessage(
+                getExtendedKey(env, card), signTransactionHash(env, card),
+                Serializer::convert2CSigner(env, signer), StringWrapper(env, message));
+        return env->NewStringUTF(signature.c_str());
+    });
+}
+
+extern "C"
+JNIEXPORT jobject JNICALL
+Java_com_nunchuk_android_nativelib_LibNunchukAndroid_signSatochipTransaction(
+        JNIEnv *env, jobject thiz, jobject card, jstring wallet_id, jstring tx_id, jobject listener) {
+    return run(env, (jobject) nullptr, [&] {
+        auto tx = NunchukProvider::get()->nu->SignSatochipTransaction(
+                signParams(env, card, listener), StringWrapper(env, wallet_id),
+                StringWrapper(env, tx_id));
+        return Deserializer::convert2JTransaction(env, tx);
+    });
+}
+
+extern "C"
+JNIEXPORT jstring JNICALL
+Java_com_nunchuk_android_nativelib_LibNunchukAndroid_signSatochipPsbt(
+        JNIEnv *env, jobject thiz, jobject card, jobject wallet, jstring psbt, jobject listener) {
+    return run(env, (jstring) nullptr, [&] {
+        auto signedPsbt = NunchukProvider::get()->nu->SignSatochipTransaction(
+                signParams(env, card, listener), Serializer::convert2CWallet(env, wallet),
+                StringWrapper(env, psbt));
+        return env->NewStringUTF(signedPsbt.c_str());
+    });
+}
+
+extern "C"
+JNIEXPORT jstring JNICALL
+Java_com_nunchuk_android_nativelib_LibNunchukAndroid_generateHealthCheckMessage(
+        JNIEnv *env, jobject thiz) {
+    return run(env, (jstring) nullptr, [&] {
+        return env->NewStringUTF(Utils::GenerateHealthCheckMessage().c_str());
     });
 }
