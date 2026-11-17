@@ -1081,6 +1081,9 @@ internal class LibNunchukAndroid {
     )
 
     @Throws(NCNativeException::class)
+    external fun addSatochip(xfp: String, name: String)
+
+    @Throws(NCNativeException::class)
     external fun signerTypeFromStr(signerType: String): SignerType
 
     @Throws(NCNativeException::class)

@@ -1333,6 +1333,13 @@ class NunchukNativeSdk {
         replace: Boolean
     ) = nunchukAndroid.addTapSigner(cardId, xfp, name, version, brithHeight, isTestNet, replace)
 
+    /**
+     * Registers a Satochip master signer by fingerprint without a card session (assisted sync).
+     * The id is the lowercase master fingerprint.
+     */
+    @Throws(NCNativeException::class)
+    fun addSatochip(xfp: String, name: String) = nunchukAndroid.addSatochip(xfp, name)
+
     @Throws(NCNativeException::class)
     fun signerTypeFromStr(signerType: String): SignerType =
         nunchukAndroid.signerTypeFromStr(signerType)

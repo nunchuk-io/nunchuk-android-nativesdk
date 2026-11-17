@@ -32,5 +32,6 @@ enum class SignerType {
     COLDCARD_NFC,
     SERVER,
     PORTAL_NFC,
-    PLATFORM
+    PLATFORM,
+    SATOCHIP_NFC // ordinal 10; append new types at the end only (ordinals cross JNI)
 }
