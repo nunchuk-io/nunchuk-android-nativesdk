@@ -1402,6 +1402,7 @@ class NunchukNativeSdk {
         card, masterSignerId, walletType.ordinal, addressType.ordinal, index,
         capabilities.supportsTaproot, capabilities.supportsTaprootMultisig,
     )
+
     @Throws(NCNativeException::class)
     fun signSatochipMessage(card: SatochipCard, signer: SingleSigner, message: String): String =
         nunchukAndroid.signSatochipMessage(card, signer, message)

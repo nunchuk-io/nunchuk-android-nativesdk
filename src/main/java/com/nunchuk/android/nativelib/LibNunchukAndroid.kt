@@ -1139,6 +1139,7 @@ internal class LibNunchukAndroid {
         supportsTaproot: Boolean,
         supportsTaprootMultisig: Boolean,
     ): SingleSigner
+
     @Throws(NCNativeException::class)
     external fun signSatochipMessage(card: SatochipCard, signer: SingleSigner, message: String): String
 
