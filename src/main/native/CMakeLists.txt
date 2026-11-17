@@ -31,6 +31,7 @@ add_library(nunchuk-android SHARED
         group-wallet-jni.cpp
         ledger-jni.cpp
         bitbox-jni.cpp
+        satochip-jni.cpp
 )
 
 add_subdirectory(libnunchuk)
