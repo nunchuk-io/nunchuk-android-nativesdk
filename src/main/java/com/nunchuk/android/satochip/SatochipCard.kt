@@ -32,6 +32,7 @@ interface SatochipCard {
     /** `[pubkey, chainCode]` */
     fun getExtendedKey(path: String): Array<ByteArray>
     fun signTransactionHash(keyNumber: Int, hash: ByteArray): ByteArray
+    /** An empty [tweak] means no script tree; pass it to Satochip-Java unchanged. */
     fun taprootTweakPrivateKey(keyNumber: Int, tweak: ByteArray, bypass: Boolean): ByteArray
     fun signSchnorrHash(hash: ByteArray): ByteArray
     fun musig2GenerateNonce(keyNumber: Int, aggPk: ByteArray, msg: ByteArray, extra: ByteArray): Array<ByteArray>
