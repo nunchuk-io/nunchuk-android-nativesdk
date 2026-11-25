@@ -22,6 +22,8 @@ package com.nunchuk.android.nativelib
 import android.nfc.NdefRecord
 import android.nfc.tech.IsoDep
 import com.nunchuk.android.exception.NCNativeException
+import com.nunchuk.android.satochip.SatochipCard
+import com.nunchuk.android.satochip.SatochipProgress
 import com.nunchuk.android.model.Amount
 import com.nunchuk.android.model.BSMSData
 import com.nunchuk.android.model.BitBoxBackup
@@ -1079,6 +1081,90 @@ internal class LibNunchukAndroid {
         isTestNet: Boolean,
         replace: Boolean
     )
+
+    // region Satochip
+    @Throws(NCNativeException::class)
+    external fun satochipGetMasterFingerprint(card: SatochipCard): String
+
+    @Throws(NCNativeException::class)
+    external fun satochipGetXpub(
+        card: SatochipCard,
+        path: String,
+        isTestnet: Boolean,
+        supportsTaproot: Boolean,
+        supportsTaprootMultisig: Boolean,
+    ): String
+
+    @Throws(NCNativeException::class)
+    external fun satochipImportSeedFromMnemonic(
+        card: SatochipCard,
+        mnemonic: String,
+        passphrase: String,
+    )
+
+    @Throws(NCNativeException::class)
+    external fun createSatochipMasterSigner(
+        card: SatochipCard,
+        name: String,
+        progress: SatochipProgress?,
+        supportsTaproot: Boolean,
+        supportsTaprootMultisig: Boolean,
+    ): MasterSigner
+
+    @Throws(NCNativeException::class)
+    external fun cacheSatochipMasterSignerXPub(
+        card: SatochipCard,
+        masterSignerId: String,
+        progress: SatochipProgress?,
+        supportsTaproot: Boolean,
+        supportsTaprootMultisig: Boolean,
+    )
+
+    @Throws(NCNativeException::class)
+    external fun getSignerFromSatochipMasterSigner(
+        card: SatochipCard,
+        masterSignerId: String,
+        path: String,
+        supportsTaproot: Boolean,
+        supportsTaprootMultisig: Boolean,
+    ): SingleSigner
+
+    @Throws(NCNativeException::class)
+    external fun getSignerFromSatochipMasterSignerByIndex(
+        card: SatochipCard,
+        masterSignerId: String,
+        walletType: Int,
+        addressType: Int,
+        index: Int,
+        supportsTaproot: Boolean,
+        supportsTaprootMultisig: Boolean,
+    ): SingleSigner
+
+    @Throws(NCNativeException::class)
+    external fun signSatochipMessage(card: SatochipCard, signer: SingleSigner, message: String): String
+
+    @Throws(NCNativeException::class)
+    external fun signSatochipTransaction(
+        card: SatochipCard,
+        walletId: String,
+        txId: String,
+        progress: SatochipProgress?,
+    ): Transaction
+
+    @Throws(NCNativeException::class)
+    external fun signSatochipPsbt(
+        card: SatochipCard,
+        wallet: Wallet,
+        psbt: String,
+        progress: SatochipProgress?,
+    ): String
+
+    @Throws(NCNativeException::class)
+    external fun generateHealthCheckMessage(): String
+    // endregion
+
+    @Throws(NCNativeException::class)
+    external fun addSatochip(xfp: String, name: String)
 
     @Throws(NCNativeException::class)
     external fun signerTypeFromStr(signerType: String): SignerType

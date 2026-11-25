@@ -22,6 +22,9 @@ package com.nunchuk.android.nativelib
 import android.nfc.NdefRecord
 import android.nfc.tech.IsoDep
 import com.nunchuk.android.exception.NCNativeException
+import com.nunchuk.android.satochip.SatochipCapabilities
+import com.nunchuk.android.satochip.SatochipCard
+import com.nunchuk.android.satochip.SatochipProgress
 import com.nunchuk.android.model.Amount
 import com.nunchuk.android.model.AppSettings
 import com.nunchuk.android.model.CoinCollection
@@ -1332,6 +1335,105 @@ class NunchukNativeSdk {
         isTestNet: Boolean,
         replace: Boolean
     ) = nunchukAndroid.addTapSigner(cardId, xfp, name, version, brithHeight, isTestNet, replace)
+
+    // region Satochip (card = app-implemented callbacks, see SatochipCard)
+
+    @Throws(NCNativeException::class)
+    fun satochipGetMasterFingerprint(card: SatochipCard): String =
+        nunchukAndroid.satochipGetMasterFingerprint(card)
+
+    @Throws(NCNativeException::class)
+    fun satochipGetXpub(
+        card: SatochipCard,
+        path: String,
+        isTestnet: Boolean,
+        capabilities: SatochipCapabilities = SatochipCapabilities(),
+    ): String = nunchukAndroid.satochipGetXpub(
+        card, path, isTestnet,
+        capabilities.supportsTaproot, capabilities.supportsTaprootMultisig,
+    )
+
+    @Throws(NCNativeException::class)
+    fun satochipImportSeedFromMnemonic(card: SatochipCard, mnemonic: String, passphrase: String = "") =
+        nunchukAndroid.satochipImportSeedFromMnemonic(card, mnemonic, passphrase)
+
+    @Throws(NCNativeException::class)
+    fun createSatochipMasterSigner(
+        card: SatochipCard,
+        name: String,
+        capabilities: SatochipCapabilities = SatochipCapabilities(),
+        progress: SatochipProgress? = null,
+    ): MasterSigner = nunchukAndroid.createSatochipMasterSigner(
+        card, name, progress,
+        capabilities.supportsTaproot, capabilities.supportsTaprootMultisig,
+    )
+
+    @Throws(NCNativeException::class)
+    fun cacheSatochipMasterSignerXPub(
+        card: SatochipCard,
+        masterSignerId: String,
+        capabilities: SatochipCapabilities = SatochipCapabilities(),
+        progress: SatochipProgress? = null,
+    ) = nunchukAndroid.cacheSatochipMasterSignerXPub(
+        card, masterSignerId, progress,
+        capabilities.supportsTaproot, capabilities.supportsTaprootMultisig,
+    )
+
+    @Throws(NCNativeException::class)
+    fun getSignerFromSatochipMasterSigner(
+        card: SatochipCard,
+        masterSignerId: String,
+        path: String,
+        capabilities: SatochipCapabilities = SatochipCapabilities(),
+    ): SingleSigner = nunchukAndroid.getSignerFromSatochipMasterSigner(
+        card, masterSignerId, path,
+        capabilities.supportsTaproot, capabilities.supportsTaprootMultisig,
+    )
+
+    @Throws(NCNativeException::class)
+    fun getSignerFromSatochipMasterSigner(
+        card: SatochipCard,
+        masterSignerId: String,
+        walletType: WalletType,
+        addressType: AddressType,
+        index: Int,
+        capabilities: SatochipCapabilities = SatochipCapabilities(),
+    ): SingleSigner = nunchukAndroid.getSignerFromSatochipMasterSignerByIndex(
+        card, masterSignerId, walletType.ordinal, addressType.ordinal, index,
+        capabilities.supportsTaproot, capabilities.supportsTaprootMultisig,
+    )
+
+    @Throws(NCNativeException::class)
+    fun signSatochipMessage(card: SatochipCard, signer: SingleSigner, message: String): String =
+        nunchukAndroid.signSatochipMessage(card, signer, message)
+
+    @Throws(NCNativeException::class)
+    fun signSatochipTransaction(
+        card: SatochipCard,
+        walletId: String,
+        txId: String,
+        progress: SatochipProgress? = null,
+    ): Transaction = nunchukAndroid.signSatochipTransaction(card, walletId, txId, progress)
+
+    /** For a wallet without local storage, e.g. the sign-in dummy transaction. */
+    @Throws(NCNativeException::class)
+    fun signSatochipPsbt(
+        card: SatochipCard,
+        wallet: Wallet,
+        psbt: String,
+        progress: SatochipProgress? = null,
+    ): String = nunchukAndroid.signSatochipPsbt(card, wallet, psbt, progress)
+
+    @Throws(NCNativeException::class)
+    fun generateHealthCheckMessage(): String = nunchukAndroid.generateHealthCheckMessage()
+    // endregion
+
+    /**
+     * Registers a Satochip master signer by fingerprint without a card session (assisted sync).
+     * libnunchuk validates [xfp] (8 hex chars) and stores it lowercased as the master signer id.
+     */
+    @Throws(NCNativeException::class)
+    fun addSatochip(xfp: String, name: String) = nunchukAndroid.addSatochip(xfp, name)
 
     @Throws(NCNativeException::class)
     fun signerTypeFromStr(signerType: String): SignerType =
