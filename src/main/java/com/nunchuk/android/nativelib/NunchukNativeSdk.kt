@@ -2366,6 +2366,31 @@ class NunchukNativeSdk {
         pin: String
     ) = nunchukAndroid.decoyPinExists(storagePath, pin)
 
+    /**
+     * Moves (keep = false) or copies (keep = true) the Guest wallets, signers and chain databases
+     * into [account]. Safe to call while the account instance is open; call getWallets() after.
+     * Throws INVALID_STATE when the account already has a wallet or signer, INVALID_PARAMETER
+     * for an empty or decoy account. An interrupted move resumes on the next init.
+     */
+    @Throws(NCNativeException::class)
+    fun migrateGuestToAccount(
+        storagePath: String,
+        account: String,
+        passphrase: String = "",
+        keep: Boolean = false,
+    ) = nunchukAndroid.migrateGuestToAccount(storagePath, account, passphrase, keep)
+
+    /**
+     * Wallets and master signers in Guest storage, summed over all chains. Readable while an
+     * account instance is open.
+     */
+    @Throws(NCNativeException::class)
+    fun getGuestWalletSignerCount(
+        storagePath: String,
+        passphrase: String = "",
+    ): Pair<Int, Int> = nunchukAndroid.getGuestWalletSignerCount(storagePath, passphrase)
+        .let { it[0] to it[1] }
+
     @Throws(NCNativeException::class)
     fun markAddressAsUsed(
         walletId: String,
