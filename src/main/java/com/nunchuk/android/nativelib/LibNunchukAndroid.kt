@@ -1965,6 +1965,21 @@ internal class LibNunchukAndroid {
     ): Boolean
 
     @Throws(NCNativeException::class)
+    external fun migrateGuestToAccount(
+        storagePath: String,
+        account: String,
+        passphrase: String,
+        keep: Boolean,
+    )
+
+    /** [wallets, master signers] in Guest storage, across all chains. */
+    @Throws(NCNativeException::class)
+    external fun getGuestWalletSignerCount(
+        storagePath: String,
+        passphrase: String,
+    ): IntArray
+
+    @Throws(NCNativeException::class)
     external fun markAddressAsUsed(
         walletId: String,
         address: String

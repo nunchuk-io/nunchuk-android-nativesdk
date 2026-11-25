@@ -1000,3 +1000,43 @@ Java_com_nunchuk_android_nativelib_LibNunchukAndroid_exportBitcoinSignedMessage(
         return nullptr;
     }
 }
+extern "C"
+JNIEXPORT void JNICALL
+Java_com_nunchuk_android_nativelib_LibNunchukAndroid_migrateGuestToAccount(JNIEnv *env,
+                                                                           jobject thiz,
+                                                                           jstring storage_path,
+                                                                           jstring account,
+                                                                           jstring passphrase,
+                                                                           jboolean keep) {
+    try {
+        Utils::MigrateGuestToAccount(StringWrapper(env, storage_path),
+                                     StringWrapper(env, account),
+                                     StringWrapper(env, passphrase),
+                                     keep == JNI_TRUE);
+    } catch (BaseException &e) {
+        Deserializer::convert2JException(env, e);
+    } catch (std::exception &e) {
+        Deserializer::convertStdException2JException(env, e);
+    }
+}
+extern "C"
+JNIEXPORT jintArray JNICALL
+Java_com_nunchuk_android_nativelib_LibNunchukAndroid_getGuestWalletSignerCount(JNIEnv *env,
+                                                                               jobject thiz,
+                                                                               jstring storage_path,
+                                                                               jstring passphrase) {
+    try {
+        auto count = Utils::GetGuestWalletSignerCount(StringWrapper(env, storage_path),
+                                                      StringWrapper(env, passphrase));
+        jint values[2] = {count.first, count.second};
+        jintArray result = env->NewIntArray(2);
+        env->SetIntArrayRegion(result, 0, 2, values);
+        return result;
+    } catch (BaseException &e) {
+        Deserializer::convert2JException(env, e);
+        return nullptr;
+    } catch (std::exception &e) {
+        Deserializer::convertStdException2JException(env, e);
+        return nullptr;
+    }
+}
