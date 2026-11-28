@@ -1154,7 +1154,7 @@ internal class LibNunchukAndroid {
     @Throws(NCNativeException::class)
     external fun signSatochipPsbt(
         card: SatochipCard,
-        wallet: Wallet,
+        wallet: WalletBridge,
         psbt: String,
         progress: SatochipProgress?,
     ): String

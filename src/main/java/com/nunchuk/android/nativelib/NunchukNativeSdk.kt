@@ -1422,7 +1422,7 @@ class NunchukNativeSdk {
         wallet: Wallet,
         psbt: String,
         progress: SatochipProgress? = null,
-    ): String = nunchukAndroid.signSatochipPsbt(card, wallet, psbt, progress)
+    ): String = nunchukAndroid.signSatochipPsbt(card, wallet.toBridge(), psbt, progress)
 
     @Throws(NCNativeException::class)
     fun generateHealthCheckMessage(): String = nunchukAndroid.generateHealthCheckMessage()
