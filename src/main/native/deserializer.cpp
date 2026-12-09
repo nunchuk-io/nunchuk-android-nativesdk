@@ -1885,6 +1885,41 @@ jobject Deserializer::convert2JCoinsGroups(JNIEnv *env, const std::vector<CoinsG
     return list;
 }
 
+jobject Deserializer::convert2JReusedAddresses(
+        JNIEnv *env,
+        const std::map<std::string, std::pair<std::vector<UnspentOutput>, bool>> &addresses) {
+    jclass arrayListClass = env->FindClass("java/util/ArrayList");
+    if (arrayListClass == nullptr) return nullptr;
+    jmethodID arrayListCtor = env->GetMethodID(arrayListClass, "<init>", "()V");
+    jmethodID arrayListAdd = env->GetMethodID(arrayListClass, "add", "(Ljava/lang/Object;)Z");
+    if (arrayListCtor == nullptr || arrayListAdd == nullptr) return nullptr;
+    jobject list = env->NewObject(arrayListClass, arrayListCtor);
+    if (list == nullptr) return nullptr;
+
+    jclass reusedAddressClass = env->FindClass("com/nunchuk/android/model/ReusedAddress");
+    if (reusedAddressClass == nullptr) return nullptr;
+    jmethodID ctor = env->GetMethodID(reusedAddressClass, "<init>", "(Ljava/lang/String;Ljava/util/List;Z)V");
+    if (ctor == nullptr) return nullptr;
+    for (const auto &entry : addresses) {
+        // convert2JUnspentOutput leaves several local refs per coin; a frame per address
+        // keeps the local reference table bounded for wallets with many reused coins.
+        if (env->PushLocalFrame(64) != 0) return nullptr;
+        jstring jAddress = env->NewStringUTF(entry.first.c_str());
+        jobject jCoins = jAddress == nullptr ? nullptr : convert2JUnspentOutputs(env, entry.second.first);
+        jobject jReused = jCoins == nullptr ? nullptr : env->NewObject(
+                reusedAddressClass, ctor, jAddress, jCoins,
+                static_cast<jboolean>(entry.second.second));
+        if (jReused != nullptr) {
+            env->CallBooleanMethod(list, arrayListAdd, jReused);
+        }
+        env->PopLocalFrame(nullptr);
+        if (jReused == nullptr || env->ExceptionCheck()) return nullptr;
+    }
+    env->DeleteLocalRef(reusedAddressClass);
+    env->DeleteLocalRef(arrayListClass);
+    return list;
+}
+
 jobject Deserializer::convert2JGroupSpendingLimit(JNIEnv *env, const GroupSpendingLimit &limit) {
     syslog(LOG_DEBUG, "[JNI] convert2JGroupSpendingLimit()");
     jclass clazz = Initializer::get()->getClass(env, "com/nunchuk/android/model/GroupSpendingLimit");

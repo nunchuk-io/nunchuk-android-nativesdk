@@ -38,6 +38,7 @@ import com.nunchuk.android.model.GroupSandbox
 import com.nunchuk.android.model.MasterSigner
 import com.nunchuk.android.model.MiniscriptTemplateResult
 import com.nunchuk.android.model.NunchukMatrixEvent
+import com.nunchuk.android.model.ReusedAddress
 import com.nunchuk.android.model.SatsCardSlot
 import com.nunchuk.android.model.ScriptNodeResult
 import com.nunchuk.android.model.SigningPath
@@ -2335,6 +2336,60 @@ class NunchukNativeSdk {
             newWalletId,
             feeRate
         )
+
+    /**
+     * Addresses of the wallet that received coins more than once, with their unspent coins.
+     * Empty addresses (every coin spent) are only included when [includeEmpty] is true.
+     */
+    @Throws(NCNativeException::class)
+    fun getReusedAddresses(
+        walletId: String,
+        includeEmpty: Boolean = false,
+    ): List<ReusedAddress> = nunchukAndroid.getReusedAddresses(walletId, includeEmpty)
+
+    /**
+     * Fee of moving every unspent coin on reused addresses, per signing path (miniscript wallets).
+     * [feeRate] of -1 lets the library pick the rate.
+     */
+    @Throws(NCNativeException::class)
+    fun estimateConsolidateFeeForSigningPaths(
+        walletId: String,
+        feeRate: Amount = Amount(-1),
+        separateAddress: Boolean = false,
+    ): List<Pair<SigningPath, Amount>> =
+        nunchukAndroid.estimateConsolidateFeeForSigningPaths(walletId, feeRate, separateAddress)
+
+    /**
+     * Drafts the transactions that move every unspent coin on reused addresses to new addresses
+     * of the same wallet: one transaction when [separateAddress] is false, otherwise one per address.
+     * For a miniscript wallet, pass [useScriptPath] = true together with the chosen [signingPath].
+     * The library skips a transaction it cannot build without throwing, so the result may hold
+     * fewer transactions than expected (or none).
+     */
+    @Throws(NCNativeException::class)
+    fun draftConsolidateTransactions(
+        walletId: String,
+        feeRate: Amount = Amount(-1),
+        separateAddress: Boolean = false,
+        useScriptPath: Boolean = false,
+        signingPath: SigningPath? = null,
+    ): List<Transaction> = nunchukAndroid.draftConsolidateTransactions(
+        walletId, feeRate, separateAddress, useScriptPath, signingPath
+    )
+
+    /**
+     * Creates the transactions drafted by [draftConsolidateTransactions].
+     */
+    @Throws(NCNativeException::class)
+    fun createConsolidateTransactions(
+        walletId: String,
+        feeRate: Amount = Amount(-1),
+        separateAddress: Boolean = false,
+        useScriptPath: Boolean = false,
+        signingPath: SigningPath? = null,
+    ): List<Transaction> = nunchukAndroid.createConsolidateTransactions(
+        walletId, feeRate, separateAddress, useScriptPath, signingPath
+    )
 
     @Throws(NCNativeException::class)
     fun exportWalletToPortal(

@@ -54,6 +54,7 @@ import com.nunchuk.android.model.MiniscriptTemplateResult
 import com.nunchuk.android.model.NunchukMatrixEvent
 import com.nunchuk.android.model.PairAmount
 import com.nunchuk.android.model.PrimaryKey
+import com.nunchuk.android.model.ReusedAddress
 import com.nunchuk.android.model.LedgerStep
 import com.nunchuk.android.model.RoomTransaction
 import com.nunchuk.android.model.RoomWallet
@@ -1933,6 +1934,37 @@ internal class LibNunchukAndroid {
         newWalletId: String,
         feeRate: Amount
     ): List<Pair<SigningPath, Amount>>
+
+    @Throws(NCNativeException::class)
+    external fun getReusedAddresses(
+        walletId: String,
+        includeEmpty: Boolean,
+    ): List<ReusedAddress>
+
+    @Throws(NCNativeException::class)
+    external fun estimateConsolidateFeeForSigningPaths(
+        walletId: String,
+        feeRate: Amount,
+        separateAddress: Boolean,
+    ): List<Pair<SigningPath, Amount>>
+
+    @Throws(NCNativeException::class)
+    external fun draftConsolidateTransactions(
+        walletId: String,
+        feeRate: Amount,
+        separateAddress: Boolean,
+        useScriptPath: Boolean,
+        signingPath: SigningPath?,
+    ): List<Transaction>
+
+    @Throws(NCNativeException::class)
+    external fun createConsolidateTransactions(
+        walletId: String,
+        feeRate: Amount,
+        separateAddress: Boolean,
+        useScriptPath: Boolean,
+        signingPath: SigningPath?,
+    ): List<Transaction>
 
     @Throws(NCNativeException::class)
     external fun exportWalletToPortal(
