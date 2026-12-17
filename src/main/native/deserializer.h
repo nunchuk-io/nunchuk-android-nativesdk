@@ -8,6 +8,7 @@
 using namespace nunchuk;
 using namespace nunchuk::ndef;
 #include <vector>
+#include <map>
 #include <string>
 
 /**
@@ -164,6 +165,7 @@ public:
     static jobject convert2JPairLongMiniscriptTimelockBased(JNIEnv *env, const std::pair<int64_t, nunchuk::Timelock::Based> &pair);
     static jobject convert2JCoinsGroup(JNIEnv *env, const CoinsGroup &group);
     static jobject convert2JCoinsGroups(JNIEnv *env, const std::vector<CoinsGroup> &groups);
+    static jobject convert2JReusedAddresses(JNIEnv *env, const std::map<std::string, std::pair<std::vector<UnspentOutput>, bool>> &addresses);
     static jobject convert2JGroupSpendingLimit(JNIEnv *env, const GroupSpendingLimit &limit);
     static jobject convert2JGroupPlatformKeyPolicy(JNIEnv *env, const GroupPlatformKeyPolicy &policy);
     static jobject convert2JGroupPlatformKeySignerPolicy(JNIEnv *env, const GroupPlatformKeySignerPolicy &policy);

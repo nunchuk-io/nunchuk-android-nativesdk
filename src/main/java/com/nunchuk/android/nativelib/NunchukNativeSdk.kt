@@ -22,6 +22,9 @@ package com.nunchuk.android.nativelib
 import android.nfc.NdefRecord
 import android.nfc.tech.IsoDep
 import com.nunchuk.android.exception.NCNativeException
+import com.nunchuk.android.satochip.SatochipCapabilities
+import com.nunchuk.android.satochip.SatochipCard
+import com.nunchuk.android.satochip.SatochipProgress
 import com.nunchuk.android.model.Amount
 import com.nunchuk.android.model.AppSettings
 import com.nunchuk.android.model.CoinCollection
@@ -35,6 +38,7 @@ import com.nunchuk.android.model.GroupSandbox
 import com.nunchuk.android.model.MasterSigner
 import com.nunchuk.android.model.MiniscriptTemplateResult
 import com.nunchuk.android.model.NunchukMatrixEvent
+import com.nunchuk.android.model.ReusedAddress
 import com.nunchuk.android.model.SatsCardSlot
 import com.nunchuk.android.model.ScriptNodeResult
 import com.nunchuk.android.model.SigningPath
@@ -1333,6 +1337,105 @@ class NunchukNativeSdk {
         replace: Boolean
     ) = nunchukAndroid.addTapSigner(cardId, xfp, name, version, brithHeight, isTestNet, replace)
 
+    // region Satochip (card = app-implemented callbacks, see SatochipCard)
+
+    @Throws(NCNativeException::class)
+    fun satochipGetMasterFingerprint(card: SatochipCard): String =
+        nunchukAndroid.satochipGetMasterFingerprint(card)
+
+    @Throws(NCNativeException::class)
+    fun satochipGetXpub(
+        card: SatochipCard,
+        path: String,
+        isTestnet: Boolean,
+        capabilities: SatochipCapabilities = SatochipCapabilities(),
+    ): String = nunchukAndroid.satochipGetXpub(
+        card, path, isTestnet,
+        capabilities.supportsTaproot, capabilities.supportsTaprootMultisig,
+    )
+
+    @Throws(NCNativeException::class)
+    fun satochipImportSeedFromMnemonic(card: SatochipCard, mnemonic: String, passphrase: String = "") =
+        nunchukAndroid.satochipImportSeedFromMnemonic(card, mnemonic, passphrase)
+
+    @Throws(NCNativeException::class)
+    fun createSatochipMasterSigner(
+        card: SatochipCard,
+        name: String,
+        capabilities: SatochipCapabilities = SatochipCapabilities(),
+        progress: SatochipProgress? = null,
+    ): MasterSigner = nunchukAndroid.createSatochipMasterSigner(
+        card, name, progress,
+        capabilities.supportsTaproot, capabilities.supportsTaprootMultisig,
+    )
+
+    @Throws(NCNativeException::class)
+    fun cacheSatochipMasterSignerXPub(
+        card: SatochipCard,
+        masterSignerId: String,
+        capabilities: SatochipCapabilities = SatochipCapabilities(),
+        progress: SatochipProgress? = null,
+    ) = nunchukAndroid.cacheSatochipMasterSignerXPub(
+        card, masterSignerId, progress,
+        capabilities.supportsTaproot, capabilities.supportsTaprootMultisig,
+    )
+
+    @Throws(NCNativeException::class)
+    fun getSignerFromSatochipMasterSigner(
+        card: SatochipCard,
+        masterSignerId: String,
+        path: String,
+        capabilities: SatochipCapabilities = SatochipCapabilities(),
+    ): SingleSigner = nunchukAndroid.getSignerFromSatochipMasterSigner(
+        card, masterSignerId, path,
+        capabilities.supportsTaproot, capabilities.supportsTaprootMultisig,
+    )
+
+    @Throws(NCNativeException::class)
+    fun getSignerFromSatochipMasterSigner(
+        card: SatochipCard,
+        masterSignerId: String,
+        walletType: WalletType,
+        addressType: AddressType,
+        index: Int,
+        capabilities: SatochipCapabilities = SatochipCapabilities(),
+    ): SingleSigner = nunchukAndroid.getSignerFromSatochipMasterSignerByIndex(
+        card, masterSignerId, walletType.ordinal, addressType.ordinal, index,
+        capabilities.supportsTaproot, capabilities.supportsTaprootMultisig,
+    )
+
+    @Throws(NCNativeException::class)
+    fun signSatochipMessage(card: SatochipCard, signer: SingleSigner, message: String): String =
+        nunchukAndroid.signSatochipMessage(card, signer, message)
+
+    @Throws(NCNativeException::class)
+    fun signSatochipTransaction(
+        card: SatochipCard,
+        walletId: String,
+        txId: String,
+        progress: SatochipProgress? = null,
+    ): Transaction = nunchukAndroid.signSatochipTransaction(card, walletId, txId, progress)
+
+    /** For a wallet without local storage, e.g. the sign-in dummy transaction. */
+    @Throws(NCNativeException::class)
+    fun signSatochipPsbt(
+        card: SatochipCard,
+        wallet: Wallet,
+        psbt: String,
+        progress: SatochipProgress? = null,
+    ): String = nunchukAndroid.signSatochipPsbt(card, wallet.toBridge(), psbt, progress)
+
+    @Throws(NCNativeException::class)
+    fun generateHealthCheckMessage(): String = nunchukAndroid.generateHealthCheckMessage()
+    // endregion
+
+    /**
+     * Registers a Satochip master signer by fingerprint without a card session (assisted sync).
+     * libnunchuk validates [xfp] (8 hex chars) and stores it lowercased as the master signer id.
+     */
+    @Throws(NCNativeException::class)
+    fun addSatochip(xfp: String, name: String) = nunchukAndroid.addSatochip(xfp, name)
+
     @Throws(NCNativeException::class)
     fun signerTypeFromStr(signerType: String): SignerType =
         nunchukAndroid.signerTypeFromStr(signerType)
@@ -2234,6 +2337,60 @@ class NunchukNativeSdk {
             feeRate
         )
 
+    /**
+     * Addresses of the wallet that received coins more than once, with their unspent coins.
+     * Empty addresses (every coin spent) are only included when [includeEmpty] is true.
+     */
+    @Throws(NCNativeException::class)
+    fun getReusedAddresses(
+        walletId: String,
+        includeEmpty: Boolean = false,
+    ): List<ReusedAddress> = nunchukAndroid.getReusedAddresses(walletId, includeEmpty)
+
+    /**
+     * Fee of moving every unspent coin on reused addresses, per signing path (miniscript wallets).
+     * [feeRate] of -1 lets the library pick the rate.
+     */
+    @Throws(NCNativeException::class)
+    fun estimateConsolidateFeeForSigningPaths(
+        walletId: String,
+        feeRate: Amount = Amount(-1),
+        separateAddress: Boolean = false,
+    ): List<Pair<SigningPath, Amount>> =
+        nunchukAndroid.estimateConsolidateFeeForSigningPaths(walletId, feeRate, separateAddress)
+
+    /**
+     * Drafts the transactions that move every unspent coin on reused addresses to new addresses
+     * of the same wallet: one transaction when [separateAddress] is false, otherwise one per address.
+     * For a miniscript wallet, pass [useScriptPath] = true together with the chosen [signingPath].
+     * The library skips a transaction it cannot build without throwing, so the result may hold
+     * fewer transactions than expected (or none).
+     */
+    @Throws(NCNativeException::class)
+    fun draftConsolidateTransactions(
+        walletId: String,
+        feeRate: Amount = Amount(-1),
+        separateAddress: Boolean = false,
+        useScriptPath: Boolean = false,
+        signingPath: SigningPath? = null,
+    ): List<Transaction> = nunchukAndroid.draftConsolidateTransactions(
+        walletId, feeRate, separateAddress, useScriptPath, signingPath
+    )
+
+    /**
+     * Creates the transactions drafted by [draftConsolidateTransactions].
+     */
+    @Throws(NCNativeException::class)
+    fun createConsolidateTransactions(
+        walletId: String,
+        feeRate: Amount = Amount(-1),
+        separateAddress: Boolean = false,
+        useScriptPath: Boolean = false,
+        signingPath: SigningPath? = null,
+    ): List<Transaction> = nunchukAndroid.createConsolidateTransactions(
+        walletId, feeRate, separateAddress, useScriptPath, signingPath
+    )
+
     @Throws(NCNativeException::class)
     fun exportWalletToPortal(
         walletId: String,
@@ -2263,6 +2420,31 @@ class NunchukNativeSdk {
         storagePath: String,
         pin: String
     ) = nunchukAndroid.decoyPinExists(storagePath, pin)
+
+    /**
+     * Moves (keep = false) or copies (keep = true) the Guest wallets, signers and chain databases
+     * into [account]. Safe to call while the account instance is open; call getWallets() after.
+     * Throws INVALID_STATE when the account already has a wallet or signer, INVALID_PARAMETER
+     * for an empty or decoy account. An interrupted move resumes on the next init.
+     */
+    @Throws(NCNativeException::class)
+    fun migrateGuestToAccount(
+        storagePath: String,
+        account: String,
+        passphrase: String = "",
+        keep: Boolean = false,
+    ) = nunchukAndroid.migrateGuestToAccount(storagePath, account, passphrase, keep)
+
+    /**
+     * Wallets and master signers in Guest storage, summed over all chains. Readable while an
+     * account instance is open.
+     */
+    @Throws(NCNativeException::class)
+    fun getGuestWalletSignerCount(
+        storagePath: String,
+        passphrase: String = "",
+    ): Pair<Int, Int> = nunchukAndroid.getGuestWalletSignerCount(storagePath, passphrase)
+        .let { it[0] to it[1] }
 
     @Throws(NCNativeException::class)
     fun markAddressAsUsed(

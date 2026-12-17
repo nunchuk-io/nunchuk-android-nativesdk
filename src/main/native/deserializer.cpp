@@ -303,7 +303,7 @@ jobject Deserializer::convert2JMasterSigner(JNIEnv *env, const MasterSigner &sig
         callSetString(env, instance, setIdMethod, signer.get_id().c_str());
         callSetString(env, instance, setNameMethod, signer.get_name().c_str());
         env->CallVoidMethod(instance, setDeviceMethod, convert2JDevice(env, signer.get_device()));
-        env->CallVoidMethod(instance, setLastHealthCheckMethod, signer.get_last_health_check());
+        env->CallVoidMethod(instance, setLastHealthCheckMethod, static_cast<jlong>(signer.get_last_health_check()));
         env->CallVoidMethod(instance, setSoftwareMethod, signer.is_software());
         env->CallVoidMethod(instance, setTypeMethod, convert2JSignerType(env, signer.get_type()));
         env->CallVoidMethod(instance, setTagsMethod, convert2JSignerTags(env, signer.get_tags()));
@@ -367,7 +367,7 @@ jobject Deserializer::convert2JSigner(JNIEnv *env, const SingleSigner &signer) {
         callSetString(env, instance, env->GetMethodID(clazz, "setMasterSignerId", "(Ljava/lang/String;)V"),
                       signer.get_master_signer_id().c_str());
         env->CallVoidMethod(instance, env->GetMethodID(clazz, "setLastHealthCheck", "(J)V"),
-                            signer.get_last_health_check());
+                            static_cast<jlong>(signer.get_last_health_check()));
         env->CallVoidMethod(instance, env->GetMethodID(clazz, "setUsed", "(Z)V"), signer.is_used());
         env->CallVoidMethod(instance, env->GetMethodID(clazz, "setHasMasterSigner", "(Z)V"),
                             signer.has_master_signer());
@@ -448,7 +448,7 @@ jobject Deserializer::convert2JWallet(JNIEnv *env, const Wallet &wallet) {
                                                        "(Lcom/nunchuk/android/type/AddressType;)V"),
                             convert2JAddressType(env, wallet.get_address_type()));
         env->CallVoidMethod(instance, env->GetMethodID(clazz, "setCreateDate", "(J)V"),
-                            wallet.get_create_date());
+                            static_cast<jlong>(wallet.get_create_date()));
         callSetString(env, instance, env->GetMethodID(clazz, "setDescription", "(Ljava/lang/String;)V"),
                       wallet.get_description().c_str());
         env->CallVoidMethod(instance, env->GetMethodID(clazz, "setGapLimit", "(I)V"),
@@ -549,7 +549,7 @@ jobject Deserializer::convert2JTransaction(JNIEnv *env, const Transaction &trans
                                                        "(Lcom/nunchuk/android/model/Amount;)V"),
                             convert2JAmount(env, transaction.get_fee_rate()));
         env->CallVoidMethod(instance, env->GetMethodID(clazz, "setBlockTime", "(J)V"),
-                            transaction.get_blocktime());
+                            static_cast<jlong>(transaction.get_blocktime()));
         env->CallVoidMethod(instance, env->GetMethodID(clazz, "setSubtractFeeFromAmount", "(Z)V"),
                             transaction.subtract_fee_from_amount());
         env->CallVoidMethod(instance, env->GetMethodID(clazz, "setReceive", "(Z)V"),
@@ -648,7 +648,7 @@ jobject Deserializer::convert2JMatrixEvent(JNIEnv *env, const NunchukMatrixEvent
                       event.get_room_id().c_str());
         callSetString(env, instance, env->GetMethodID(clazz, "setSender", "(Ljava/lang/String;)V"),
                       event.get_sender().c_str());
-        env->CallVoidMethod(instance, env->GetMethodID(clazz, "setTime", "(J)V"), event.get_ts());
+        env->CallVoidMethod(instance, env->GetMethodID(clazz, "setTime", "(J)V"), static_cast<jlong>(event.get_ts()));
     } catch (const std::exception &e) {
         syslog(LOG_DEBUG, "[JNI] convert2JMatrixEvent error::%s", e.what());
     }
@@ -926,9 +926,9 @@ jobject Deserializer::convert2JUnspentOutput(JNIEnv *env, const UnspentOutput &o
         env->CallVoidMethod(instance, env->GetMethodID(clazz, "setLocked", "(Z)V"),
                             output.is_locked());
         env->CallVoidMethod(instance, env->GetMethodID(clazz, "setTime", "(J)V"),
-                            output.get_blocktime());
+                            static_cast<jlong>(output.get_blocktime()));
         env->CallVoidMethod(instance, env->GetMethodID(clazz, "setScheduleTime", "(J)V"),
-                            output.get_schedule_time());
+                            static_cast<jlong>(output.get_schedule_time()));
         env->CallVoidMethod(instance, env->GetMethodID(clazz, "setStatus",
                                                        "(Lcom/nunchuk/android/type/CoinStatus;)V"),
                             convert2JCoinStatus(env, output.get_status()));
@@ -1501,7 +1501,7 @@ jobject Deserializer::convert2JGroupMessage(JNIEnv *env, const nunchuk::GroupMes
         callSetString(env, instance, env->GetMethodID(clazz, "setContent", "(Ljava/lang/String;)V"),
                       message.get_content().c_str());
         env->CallVoidMethod(instance, env->GetMethodID(clazz, "setTimestamp", "(J)V"),
-                            message.get_ts());
+                            static_cast<jlong>(message.get_ts()));
         callSetString(env, instance, env->GetMethodID(clazz, "setSender", "(Ljava/lang/String;)V"),
                       message.get_sender().c_str());
         callSetString(env, instance, env->GetMethodID(clazz, "setSigner", "(Ljava/lang/String;)V"),
@@ -1882,6 +1882,41 @@ jobject Deserializer::convert2JCoinsGroups(JNIEnv *env, const std::vector<CoinsG
         env->CallBooleanMethod(list, arrayListAdd, jg);
         env->DeleteLocalRef(jg);
     }
+    return list;
+}
+
+jobject Deserializer::convert2JReusedAddresses(
+        JNIEnv *env,
+        const std::map<std::string, std::pair<std::vector<UnspentOutput>, bool>> &addresses) {
+    jclass arrayListClass = env->FindClass("java/util/ArrayList");
+    if (arrayListClass == nullptr) return nullptr;
+    jmethodID arrayListCtor = env->GetMethodID(arrayListClass, "<init>", "()V");
+    jmethodID arrayListAdd = env->GetMethodID(arrayListClass, "add", "(Ljava/lang/Object;)Z");
+    if (arrayListCtor == nullptr || arrayListAdd == nullptr) return nullptr;
+    jobject list = env->NewObject(arrayListClass, arrayListCtor);
+    if (list == nullptr) return nullptr;
+
+    jclass reusedAddressClass = env->FindClass("com/nunchuk/android/model/ReusedAddress");
+    if (reusedAddressClass == nullptr) return nullptr;
+    jmethodID ctor = env->GetMethodID(reusedAddressClass, "<init>", "(Ljava/lang/String;Ljava/util/List;Z)V");
+    if (ctor == nullptr) return nullptr;
+    for (const auto &entry : addresses) {
+        // convert2JUnspentOutput leaves several local refs per coin; a frame per address
+        // keeps the local reference table bounded for wallets with many reused coins.
+        if (env->PushLocalFrame(64) != 0) return nullptr;
+        jstring jAddress = env->NewStringUTF(entry.first.c_str());
+        jobject jCoins = jAddress == nullptr ? nullptr : convert2JUnspentOutputs(env, entry.second.first);
+        jobject jReused = jCoins == nullptr ? nullptr : env->NewObject(
+                reusedAddressClass, ctor, jAddress, jCoins,
+                static_cast<jboolean>(entry.second.second));
+        if (jReused != nullptr) {
+            env->CallBooleanMethod(list, arrayListAdd, jReused);
+        }
+        env->PopLocalFrame(nullptr);
+        if (jReused == nullptr || env->ExceptionCheck()) return nullptr;
+    }
+    env->DeleteLocalRef(reusedAddressClass);
+    env->DeleteLocalRef(arrayListClass);
     return list;
 }
 

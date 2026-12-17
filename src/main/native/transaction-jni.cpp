@@ -1651,6 +1651,110 @@ Java_com_nunchuk_android_nativelib_LibNunchukAndroid_estimateRollOver11FeeForSig
 
 extern "C"
 JNIEXPORT jobject JNICALL
+Java_com_nunchuk_android_nativelib_LibNunchukAndroid_getReusedAddresses(
+        JNIEnv *env,
+        jobject thiz,
+        jstring wallet_id,
+        jboolean include_empty
+) {
+    try {
+        auto result = NunchukProvider::get()->nu->GetReusedAddresses(
+                StringWrapper(env, wallet_id),
+                include_empty);
+        return Deserializer::convert2JReusedAddresses(env, result);
+    } catch (BaseException &e) {
+        Deserializer::convert2JException(env, e);
+        return nullptr;
+    } catch (std::exception &e) {
+        Deserializer::convertStdException2JException(env, e);
+        return nullptr;
+    }
+}
+
+extern "C"
+JNIEXPORT jobject JNICALL
+Java_com_nunchuk_android_nativelib_LibNunchukAndroid_estimateConsolidateFeeForSigningPaths(
+        JNIEnv *env,
+        jobject thiz,
+        jstring wallet_id,
+        jobject fee_rate,
+        jboolean separate_address
+) {
+    try {
+        auto result = NunchukProvider::get()->nu->EstimateConsolidateFeeForSigningPaths(
+                StringWrapper(env, wallet_id),
+                Serializer::convert2CAmount(env, fee_rate),
+                separate_address);
+        return Deserializer::convert2JSigningPathAmountPairs(env, result);
+    } catch (BaseException &e) {
+        Deserializer::convert2JException(env, e);
+        return nullptr;
+    } catch (std::exception &e) {
+        Deserializer::convertStdException2JException(env, e);
+        return nullptr;
+    }
+}
+
+extern "C"
+JNIEXPORT jobject JNICALL
+Java_com_nunchuk_android_nativelib_LibNunchukAndroid_draftConsolidateTransactions(
+        JNIEnv *env,
+        jobject thiz,
+        jstring wallet_id,
+        jobject fee_rate,
+        jboolean separate_address,
+        jboolean use_script_path,
+        jobject signing_path
+) {
+    try {
+        SigningPath c_signing_path = Serializer::convert2CSigningPath(env, signing_path);
+        auto txs = NunchukProvider::get()->nu->DraftConsolidateTransactions(
+                StringWrapper(env, wallet_id),
+                Serializer::convert2CAmount(env, fee_rate),
+                separate_address,
+                use_script_path,
+                c_signing_path);
+        return Deserializer::convert2JTransactions(env, txs);
+    } catch (BaseException &e) {
+        Deserializer::convert2JException(env, e);
+        return nullptr;
+    } catch (std::exception &e) {
+        Deserializer::convertStdException2JException(env, e);
+        return nullptr;
+    }
+}
+
+extern "C"
+JNIEXPORT jobject JNICALL
+Java_com_nunchuk_android_nativelib_LibNunchukAndroid_createConsolidateTransactions(
+        JNIEnv *env,
+        jobject thiz,
+        jstring wallet_id,
+        jobject fee_rate,
+        jboolean separate_address,
+        jboolean use_script_path,
+        jobject signing_path
+) {
+    try {
+        SigningPath c_signing_path = Serializer::convert2CSigningPath(env, signing_path);
+        auto txs = NunchukProvider::get()->nu->CreateConsolidateTransactions(
+                StringWrapper(env, wallet_id),
+                Serializer::convert2CAmount(env, fee_rate),
+                separate_address,
+                use_script_path,
+                c_signing_path);
+        return Deserializer::convert2JTransactions(env, txs);
+    } catch (BaseException &e) {
+        Deserializer::convert2JException(env, e);
+        return nullptr;
+    } catch (std::exception &e) {
+        Deserializer::convertStdException2JException(env, e);
+        return nullptr;
+    }
+}
+
+extern "C"
+JNIEXPORT jobject JNICALL
 Java_com_nunchuk_android_nativelib_LibNunchukAndroid_getTimelockedCoins(
         JNIEnv *env,
         jobject thiz,

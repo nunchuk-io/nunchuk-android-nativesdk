@@ -1033,3 +1033,15 @@ Java_com_nunchuk_android_nativelib_LibNunchukAndroid_getCurrentIndexFromMasterSi
         return -1;
     }
 }
+extern "C"
+JNIEXPORT void JNICALL
+Java_com_nunchuk_android_nativelib_LibNunchukAndroid_addSatochip(JNIEnv *env, jobject thiz,
+                                                                 jstring xfp, jstring name) {
+    try {
+        NunchukProvider::get()->nu->AddSatochip(StringWrapper(env, xfp), StringWrapper(env, name));
+    } catch (BaseException &e) {
+        Deserializer::convert2JException(env, e);
+    } catch (std::exception &e) {
+        Deserializer::convertStdException2JException(env, e);
+    }
+}
