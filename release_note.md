@@ -1,2 +1,4 @@
-- Encrypt local data with an internal key
-- Bug fixes and improvements
+- Reused address warning: Nunchuk now finds bitcoin on reused addresses and helps you move it to fresh ones for better security and privacy.
+- Satochip support: use this open-source hardware signing device as a key, via NFC.
+- Encrypted wallet backup: export your wallet descriptor as an encrypted file (BIP-138), then import it to recover your wallet.
+- Bug fixes and improvements.
