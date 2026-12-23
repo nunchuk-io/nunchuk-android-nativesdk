@@ -21,6 +21,7 @@ package com.nunchuk.android.nativelib
 
 import android.nfc.NdefRecord
 import android.nfc.tech.IsoDep
+import com.nunchuk.android.callbacks.Bip138RecoverProgress
 import com.nunchuk.android.exception.NCNativeException
 import com.nunchuk.android.satochip.SatochipCapabilities
 import com.nunchuk.android.satochip.SatochipCard
@@ -1051,6 +1052,32 @@ class NunchukNativeSdk {
     fun exportWalletToBsmsById(
         walletId: String,
     ) = nunchukAndroid.exportWalletToBsmsById(walletId)
+
+    /** Base64 BIP-138 backup of the wallet descriptor. Two exports of a wallet differ (random nonce). */
+    @Throws(NCNativeException::class)
+    fun exportBip138Wallet(walletId: String) = nunchukAndroid.exportBip138Wallet(walletId)
+
+    /** @param backup Base64 text; encode the raw bytes of a `.bip138` file first. */
+    @Throws(NCNativeException::class)
+    fun importBip138Wallet(
+        backup: String,
+        signerId: String,
+        name: String,
+        description: String = "",
+    ) = nunchukAndroid.importBip138Wallet(backup, signerId, name, description)
+
+    /**
+     * Tries every signer in storage; the first that opens [backup] saves and returns the wallet.
+     *
+     * @param backup Base64 text; encode the raw bytes of a `.bip138` file first.
+     */
+    @Throws(NCNativeException::class)
+    fun recoverBip138Wallet(
+        backup: String,
+        name: String,
+        description: String = "",
+        progress: Bip138RecoverProgress = Bip138RecoverProgress { _, _ -> true },
+    ) = nunchukAndroid.recoverBip138Wallet(backup, name, description, progress)
 
     @Throws(NCNativeException::class)
     fun exportWalletToQRDescriptor(

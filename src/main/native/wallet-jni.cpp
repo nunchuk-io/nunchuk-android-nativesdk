@@ -1306,3 +1306,80 @@ Java_com_nunchuk_android_nativelib_LibNunchukAndroid_getAssetBalance(
         return nullptr;
     }
 }
+
+extern "C"
+JNIEXPORT jstring JNICALL
+Java_com_nunchuk_android_nativelib_LibNunchukAndroid_exportBip138Wallet(JNIEnv *env, jobject thiz,
+                                                                        jstring wallet_id) {
+    try {
+        auto backup = NunchukProvider::get()->nu->ExportBip138Wallet(StringWrapper(env, wallet_id));
+        return env->NewStringUTF(backup.c_str());
+    } catch (BaseException &e) {
+        Deserializer::convert2JException(env, e);
+        return nullptr;
+    } catch (std::exception &e) {
+        Deserializer::convertStdException2JException(env, e);
+        return nullptr;
+    }
+}
+
+extern "C"
+JNIEXPORT jobject JNICALL
+Java_com_nunchuk_android_nativelib_LibNunchukAndroid_importBip138Wallet(JNIEnv *env, jobject thiz,
+                                                                        jstring backup,
+                                                                        jstring signer_id,
+                                                                        jstring name,
+                                                                        jstring description) {
+    try {
+        auto wallet = NunchukProvider::get()->nu->ImportBip138Wallet(
+                StringWrapper(env, backup),
+                StringWrapper(env, signer_id),
+                StringWrapper(env, name),
+                StringWrapper(env, description)
+        );
+        return Deserializer::convert2JWallet(env, wallet);
+    } catch (BaseException &e) {
+        Deserializer::convert2JException(env, e);
+        return nullptr;
+    } catch (std::exception &e) {
+        Deserializer::convertStdException2JException(env, e);
+        return nullptr;
+    }
+}
+
+extern "C"
+JNIEXPORT jobject JNICALL
+Java_com_nunchuk_android_nativelib_LibNunchukAndroid_recoverBip138Wallet(JNIEnv *env, jobject thiz,
+                                                                         jstring backup,
+                                                                         jstring name,
+                                                                         jstring description,
+                                                                         jobject listener) {
+    try {
+        // libnunchuk calls progress synchronously on this thread, so env and listener stay valid.
+        jclass clazz = env->GetObjectClass(listener);
+        jmethodID on_progress = env->GetMethodID(clazz, "onProgress", "(II)Z");
+        env->DeleteLocalRef(clazz);
+        if (on_progress == nullptr) return nullptr;  // NoSuchMethodError is pending
+        auto wallet = NunchukProvider::get()->nu->RecoverBip138Wallet(
+                StringWrapper(env, backup),
+                StringWrapper(env, name),
+                StringWrapper(env, description),
+                [env, listener, on_progress](int checked, int total) {
+                    jboolean go_on = env->CallBooleanMethod(listener, on_progress, (jint) checked,
+                                                            (jint) total);
+                    if (env->ExceptionCheck()) {
+                        env->ExceptionClear();
+                        return false;
+                    }
+                    return go_on == JNI_TRUE;
+                }
+        );
+        return Deserializer::convert2JWallet(env, wallet);
+    } catch (BaseException &e) {
+        Deserializer::convert2JException(env, e);
+        return nullptr;
+    } catch (std::exception &e) {
+        Deserializer::convertStdException2JException(env, e);
+        return nullptr;
+    }
+}

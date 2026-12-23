@@ -21,6 +21,7 @@ package com.nunchuk.android.nativelib
 
 import android.nfc.NdefRecord
 import android.nfc.tech.IsoDep
+import com.nunchuk.android.callbacks.Bip138RecoverProgress
 import com.nunchuk.android.exception.NCNativeException
 import com.nunchuk.android.satochip.SatochipCard
 import com.nunchuk.android.satochip.SatochipProgress
@@ -863,6 +864,25 @@ internal class LibNunchukAndroid {
     external fun exportWalletToBsmsById(
         walletId: String,
     ): String
+
+    @Throws(NCNativeException::class)
+    external fun exportBip138Wallet(walletId: String): String
+
+    @Throws(NCNativeException::class)
+    external fun importBip138Wallet(
+        backup: String,
+        signerId: String,
+        name: String,
+        description: String,
+    ): Wallet
+
+    @Throws(NCNativeException::class)
+    external fun recoverBip138Wallet(
+        backup: String,
+        name: String,
+        description: String,
+        progress: Bip138RecoverProgress,
+    ): Wallet
 
     @Throws(NCNativeException::class)
     external fun exportWalletToQRDescriptor(
